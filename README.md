@@ -109,6 +109,18 @@ journalctl -u nwr.service -f
 
 The MP3 endpoint has no built-in authentication. Keep it on a trusted LAN or place it behind an authenticated reverse proxy. Set `AUDIO_STREAM_URL` when Home Assistant should use that proxy URL.
 
+### Docker
+
+On other distributions, NAS boxes or existing Docker hosts, run the published multi-arch image instead of `install.sh`:
+
+```bash
+echo 'blacklist dvb_usb_rtl28xxu' | sudo tee /etc/modprobe.d/blacklist-rtl-sdr.conf   # on the host, then reboot
+# copy docker-compose.yml, create .env with MQTT_HOST, MQTT_USER, MQTT_PASS, AUDIO_ADVERTISE_HOST
+docker compose up -d
+```
+
+See [Docker](docs/docker.md) for USB permissions, the advertised stream URL, image tags and local builds.
+
 ## Install the Home Assistant integration
 
 1. In HACS, open **Integrations -> Custom repositories**.
@@ -147,6 +159,7 @@ The integration intentionally does not assume particular speakers, phones, light
 ## Documentation
 
 - [Configuration guide](CONFIGURATION.md)
+- [Docker](docs/docker.md)
 - [Home Assistant integration](docs/integration.md)
 - [Audio streaming](docs/audio_streaming.md)
 - [v4 architecture](docs/architecture.md)

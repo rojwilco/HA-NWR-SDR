@@ -34,7 +34,9 @@ import paho.mqtt.client as mqtt
 from dotenv import dotenv_values
 
 CFG_PATH = os.environ.get("NWR_CONFIG", "/opt/nwr/config.env")
-cfg = dotenv_values(CFG_PATH)
+# Settings come from the config file; non-empty environment variables override
+# it so a container can be configured without mounting a file.
+cfg = {**dotenv_values(CFG_PATH), **{k: v for k, v in os.environ.items() if v}}
 
 MQTT_HOST       = cfg.get("MQTT_HOST", "localhost")
 MQTT_PORT       = int(cfg.get("MQTT_PORT", 1883))
@@ -61,6 +63,10 @@ MQTT_CLIENT_ID  = cfg.get(
 ).strip()
 MQTT_TLS        = cfg.get("MQTT_TLS", "false").lower() in ("1", "true", "yes", "on")
 MQTT_CA_CERT    = cfg.get("MQTT_CA_CERT", "").strip()
+HEARTBEAT_FILE  = cfg.get("NWR_HEARTBEAT_FILE", "").strip()
+BUILD_VERSION   = cfg.get("NWR_BUILD_VERSION", "").strip()
+BUILD_SHA       = cfg.get("NWR_BUILD_SHA", "").strip()
+BUILD_DATE      = cfg.get("NWR_BUILD_DATE", "").strip()
 PIPELINE_POLL_SECONDS = 2.0
 
 TOPIC_ROOT = str(TOPIC_ROOT).strip().strip("/")
@@ -444,6 +450,17 @@ def handle_eom():
     log.info("EOM received")
     pub("alert/eom", {"eom_utc": now_utc.isoformat()}, retain=False, qos=1)
 
+def _touch_heartbeat():
+    """Record that the pipeline is alive; the container healthcheck reads its mtime."""
+    if not HEARTBEAT_FILE:
+        return
+    try:
+        with open(HEARTBEAT_FILE, "a"):
+            pass
+        os.utime(HEARTBEAT_FILE, None)
+    except OSError as exc:
+        log.debug("Could not update heartbeat file %s: %s", HEARTBEAT_FILE, exc)
+
 def start_sdr_pipeline():
     rtl_cmd = [
         "rtl_fm", "-d", SDR_DEV, "-f", SDR_FREQ, "-M", "fm",
@@ -514,6 +531,9 @@ def start_sdr_pipeline():
 
 def main():
     log.info("NWR parser starting — freq=%s FIPS filter=%s", SDR_FREQ, FIPS_FILTER or "none")
+    if BUILD_VERSION or BUILD_SHA or BUILD_DATE:
+        log.info("Build: version=%s commit=%s built=%s",
+                 BUILD_VERSION or "unknown", BUILD_SHA or "unknown", BUILD_DATE or "unknown")
     mq.connect(MQTT_HOST, MQTT_PORT, keepalive=60)
     mq.loop_start()
     advertise_host = AUDIO_ADVERTISE_HOST
@@ -543,9 +563,11 @@ def main():
                     ]
                     if failed:
                         raise RuntimeError(f"child process exited: {failed}")
+                    _touch_heartbeat()
                     continue
                 if source == "__pipeline_exit__":
                     raise RuntimeError(line)
+                _touch_heartbeat()
                 log.info("multimon[%s]: %s", source, line)
                 if "ZCZC" in line:
                     handle_zczc(_normalize_multimon_line(line))

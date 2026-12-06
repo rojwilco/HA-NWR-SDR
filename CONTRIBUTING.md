@@ -30,6 +30,23 @@ I am not a professional developer. I am someone who learns by doing, breaks thin
 
 ---
 
+## Releases
+
+Versions are git tags of the form `vX.Y.Z` (no pre-release suffixes). To cut a release:
+
+1. Bump the version in `custom_components/nwr_sdr/manifest.json`, `pi/nwrctl` (`VERSION`) and `install.sh` (`INSTALLER_VERSION`).
+2. Move the `Unreleased` notes in `CHANGELOG.md` under the new version and date.
+3. Commit to the default branch, then tag and push:
+
+   ```bash
+   git tag -a v4.1.0 -m "v4.1.0"
+   git push origin v4.1.0
+   ```
+
+The **Docker image** workflow then publishes `X.Y.Z`, `X.Y` and `latest` for amd64, arm64 and armv7. Between releases, every push to the default branch publishes `edge` and `sha-<sha>`. Pushes and manual runs on other branches publish `branch-<name>` and `sha-<sha>`, so a branch can be tested on real hardware before merging. Pull requests build the image without pushing it. See [docs/docker.md](docs/docker.md).
+
+---
+
 ## Code style
 
 - Python: PEP 8, clear comments, no magic numbers without explanation

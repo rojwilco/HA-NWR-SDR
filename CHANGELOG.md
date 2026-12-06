@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Docker
+
+- Add a multi-arch (amd64, arm64, armv7) Docker image for the radio publisher. It runs as a non-root user, keeps settings in a `/config` volume, and has a heartbeat healthcheck.
+- Publish images to GHCR after the Validate checks pass: releases on `vX.Y.Z` tags, `edge` from the default branch, and `branch-*`/`sha-*` development images. Old development images are cleaned up weekly.
+- Add an example `docker-compose.yml` and `docs/docker.md`.
+- The parser now accepts settings from environment variables (they override `config.env`) and logs the image build's version and commit at startup.
+
 ## 4.0.0 - 2026-08-09
 
 ### Linux and Raspberry Pi hosts

@@ -1,0 +1,40 @@
+name: Docker image cleanup
+
+on:
+  schedule:
+    - cron: "17 4 * * 0"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Only report what would be deleted"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# The cleanup action is not safe to run in parallel against one package.
+concurrency:
+  group: docker-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      # Removes development images (sha-*, branch-*) older than 30 days and
+      # untagged versions. Release tags, latest and edge never match and are
+      # also excluded explicitly. The action keeps per-architecture manifests
+      # that a remaining multi-arch tag still references.
+      - uses: dataaxiom/ghcr-cleanup-action@v1
+        with:
+          package: ha-nwr-sdr
+          use-regex: true
+          delete-tags: "^(sha|branch)-"
+          exclude-tags: "^(latest|edge|[0-9]+\\.[0-9]+(\\.[0-9]+)?)$"
+          older-than: 30 days
+          delete-untagged: true
+          dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
+          token: ${{ secrets.GITHUB_TOKEN }}

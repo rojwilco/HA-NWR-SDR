@@ -2,6 +2,8 @@
 
 The host installer writes the protected runtime configuration to `/opt/nwr/config.env`. Use `sudo nwrctl edit` to change it and `sudo nwrctl check` to validate dependencies, Python packages, the MQTT connection, and service state without displaying the MQTT password.
 
+Non-empty environment variables override values in the file named by `NWR_CONFIG` (default `/opt/nwr/config.env`). The [Docker image](docs/docker.md) uses this to configure the parser without a mounted file.
+
 ## Radio
 
 Set `SDR_FREQUENCY` to the local NOAA Weather Radio transmitter. The seven channels span `162.400M` through `162.550M` in 25 kHz increments.
@@ -50,6 +52,10 @@ The built-in server listens on all interfaces and has no authentication. Restric
 ## Logging
 
 Leave `LOG_FILE` empty to use `journalctl -u nwr.service`. To keep a separate file, create a directory writable by `nwr`, set the path in `config.env`, and adapt `pi/logrotate-nwr` if needed.
+
+## Health heartbeat
+
+Set `NWR_HEARTBEAT_FILE` to a writable path to have the parser touch that file every few seconds while the radio pipeline is healthy. The Docker image sets it to `/tmp/nwr-heartbeat` for its healthcheck. It is unset, and does nothing, on a native install.
 
 ## Home Assistant
 

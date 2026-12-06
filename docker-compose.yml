@@ -1,0 +1,39 @@
+# Example deployment of the HA-NWR-SDR radio publisher. See docs/docker.md.
+#
+# Choose the image with NWR_IMAGE_TAG: latest (default), X.Y.Z, edge,
+# branch-<name> or sha-<sha>. `docker compose build` builds from this checkout.
+services:
+  nwr:
+    image: ghcr.io/${NWR_IMAGE_OWNER:-rojwilco}/ha-nwr-sdr:${NWR_IMAGE_TAG:-latest}
+    build: .
+    container_name: nwr
+    restart: unless-stopped
+    devices:
+      - /dev/bus/usb:/dev/bus/usb
+    # Numeric group that owns the RTL-SDR device nodes on the host, so the
+    # non-root user can open them. 46 is plugdev on Debian/Ubuntu/Raspberry Pi OS.
+    group_add:
+      - "${USB_GID:-46}"
+    ports:
+      - "${AUDIO_STREAM_PORT:-8765}:${AUDIO_STREAM_PORT:-8765}"
+    volumes:
+      - nwr-config:/config
+    # Optional: keep settings in a file next to this compose file instead.
+    # env_file: ./config.env
+    environment:
+      MQTT_HOST: ${MQTT_HOST:-homeassistant.local}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      MQTT_USER: ${MQTT_USER:-}
+      MQTT_PASS: ${MQTT_PASS:-}
+      MQTT_CLIENT_ID: ${MQTT_CLIENT_ID:-nwr_same_parser_docker}
+      SDR_FREQUENCY: ${SDR_FREQUENCY:-162.550M}
+      FIPS_FILTER: ${FIPS_FILTER:-}
+      # The container cannot see the host's LAN address. Set the host name or
+      # IP Home Assistant should use for the stream, or a full AUDIO_STREAM_URL.
+      AUDIO_ADVERTISE_HOST: ${AUDIO_ADVERTISE_HOST:?set AUDIO_ADVERTISE_HOST to this host's LAN name or IP}
+      AUDIO_STREAM_URL: ${AUDIO_STREAM_URL:-}
+      # Port the stream listens on and advertises on nwr/audio/url.
+      AUDIO_STREAM_PORT: ${AUDIO_STREAM_PORT:-8765}
+
+volumes:
+  nwr-config:
