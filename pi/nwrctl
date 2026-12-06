@@ -50,7 +50,11 @@ check_host() {
       failures=$((failures + 1))
     fi
   done
-  if multimon-ng -a EAS -t raw /dev/null 2>&1 | grep -q 'EAS'; then
+  # Capture rather than pipe into grep -q: an early grep exit sends SIGPIPE to
+  # multimon-ng, which pipefail reports as failure.
+  local multimon_output
+  multimon_output=$(multimon-ng -a EAS -t raw /dev/null 2>&1 || true)
+  if [[ $multimon_output == *EAS* ]]; then
     printf '  ok   multimon-ng EAS decoder\n'
   else
     printf '  FAIL multimon-ng lacks the EAS decoder\n'
