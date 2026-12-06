@@ -21,7 +21,10 @@ if systemctl is-active --quiet nwr.service; then
   printf 'fresh install started nwr.service unexpectedly\n' >&2
   exit 1
 fi
-multimon-ng -a EAS -t raw /dev/null 2>&1 | grep -q EAS
+# Capture instead of piping into grep -q: grep exiting early sends SIGPIPE to
+# multimon-ng, which pipefail reports as a failure (exit 141).
+multimon_output=$(multimon-ng -a EAS -t raw /dev/null 2>&1 || true)
+[[ $multimon_output == *EAS* ]]
 /opt/nwr_venv/bin/python3 -c 'import paho.mqtt.client, dotenv'
 
 sed -i 's/^MQTT_HOST=.*/MQTT_HOST=127.0.0.1/' /opt/nwr/config.env
