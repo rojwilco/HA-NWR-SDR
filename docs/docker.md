@@ -118,6 +118,6 @@ docker build -t ha-nwr-sdr:local --build-arg NWR_BUILD_SHA=$(git rev-parse HEAD)
 ## Maintainers: publishing setup
 
 - The **Docker image** workflow (`.github/workflows/docker.yml`) uses the built-in `GITHUB_TOKEN`; no personal token is needed. It runs the Validate checks first and pushes only if they pass. Pull requests build the image without pushing.
-- The first push creates the package as **private**. Make it public once: open the package from the repository's or owner's **Packages** page, then go to **Package settings → Danger Zone → Change visibility → Public**.
-- In **Package settings → Manage Actions access**, give this repository the **Admin** role so the cleanup workflow can delete old versions. The first push from the workflow normally links the repository with write access.
-- The **Docker image cleanup** workflow runs weekly. Run it manually with *dry-run* checked to see what it would delete.
+- The package is linked to this repository (through the `org.opencontainers.image.source` label) and by default inherits its visibility and access ("Inherit access from source repository" in the package settings). A public repository therefore gets a public package, and the workflows' `GITHUB_TOKEN` gets access through the repository, so no extra setup is needed.
+- If inheritance is turned off, set visibility under **Package settings → Danger Zone**, and grant this repository access (Admin, so cleanup can delete versions) under **Manage Actions access**, which only appears in that case.
+- The **Docker image cleanup** workflow runs weekly. Run it manually with *dry-run* checked to see what it would delete. If a real run fails with a permission error when deleting, store a classic personal access token with `read:packages` and `delete:packages` as a repository secret and pass it as the action's `token`.
